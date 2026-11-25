@@ -3,6 +3,9 @@ package fr.tp.inf112.projects.robotsim.model;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+
 import fr.tp.inf112.projects.robotsim.model.shapes.PositionedShape;
 import fr.tp.inf112.projects.robotsim.model.shapes.RectangularShape;
 
@@ -16,32 +19,50 @@ public class Room extends Component {
 
 	private static final int WALL_THICKNESS = 5;
 
-	private final PositionedShape leftWall;
+	@JsonIgnore
+	private transient List<PositionedShape> walls;
 
-	private final PositionedShape rightWall;
+	private List<Area> areas;
 
-	private final PositionedShape topWall;
+	@JsonManagedReference("room-doors")
+	private List<Door> doors;
 
-	private final PositionedShape bottomWall;
-
-	private final List<Area> areas;
-
-	private final List<Door> doors;
+	public Room() {
+		this(null, null, null);
+	}
 
 	public Room(final Factory factory,
 			final RectangularShape shape,
 			final String name) {
 		super(factory, shape, name);
 
-		leftWall = new RectangularShape(getxCoordinate(), getyCoordinate(), WALL_THICKNESS,
-				getHeight() + WALL_THICKNESS);
-		rightWall = new RectangularShape(getxCoordinate() + getWidth(), getyCoordinate(), WALL_THICKNESS,
-				getHeight() + WALL_THICKNESS);
-		topWall = new RectangularShape(getxCoordinate(), getyCoordinate(), getWidth(), WALL_THICKNESS);
-		bottomWall = new RectangularShape(getxCoordinate(), getyCoordinate() + getHeight(), getWidth(), WALL_THICKNESS);
-
 		areas = new ArrayList<>();
 		doors = new ArrayList<>();
+	}
+
+	private List<PositionedShape> getWalls() {
+		if (walls == null) {
+			walls = List.of(
+					new RectangularShape(getxCoordinate(), getyCoordinate(), WALL_THICKNESS,
+							getHeight() + WALL_THICKNESS),
+					new RectangularShape(getxCoordinate() + getWidth(), getyCoordinate(), WALL_THICKNESS,
+							getHeight() + WALL_THICKNESS),
+					new RectangularShape(getxCoordinate(), getyCoordinate(), getWidth(), WALL_THICKNESS),
+					new RectangularShape(getxCoordinate(), getyCoordinate() + getHeight(), getWidth(),
+							WALL_THICKNESS));
+		}
+
+		return walls;
+	}
+
+	private boolean wallsOverlay(final PositionedShape shape) {
+		for (final PositionedShape wall : getWalls()) {
+			if (wall.overlays(shape)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	protected boolean addArea(final Area area) {
@@ -62,8 +83,7 @@ public class Room extends Component {
 
 	@Override
 	public boolean overlays(final PositionedShape shape) {
-		return leftWall.overlays(shape) || rightWall.overlays(shape) ||
-				topWall.overlays(shape) || bottomWall.overlays(shape);
+		return wallsOverlay(shape);
 	}
 
 	@Override
@@ -74,12 +94,7 @@ public class Room extends Component {
 			return overlayedDoor.canBeOverlayed(shape);
 		}
 
-		if (leftWall.overlays(shape) || rightWall.overlays(shape) ||
-				topWall.overlays(shape) || bottomWall.overlays(shape)) {
-			return false;
-		}
-
-		return true;
+		return !wallsOverlay(shape);
 	}
 
 	private Door getOverlayedDoor(final PositionedShape shape) {

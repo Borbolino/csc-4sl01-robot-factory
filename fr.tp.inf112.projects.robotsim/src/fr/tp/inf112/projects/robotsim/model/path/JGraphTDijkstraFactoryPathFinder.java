@@ -27,6 +27,10 @@ public class JGraphTDijkstraFactoryPathFinder
 	 */
 	private static final long serialVersionUID = -7396132432169002382L;
 
+	public JGraphTDijkstraFactoryPathFinder() {
+		this(null, 0);
+	}
+
 	public JGraphTDijkstraFactoryPathFinder(final Factory factoryModel,
 			final int resolution) {
 		super(factoryModel, resolution);

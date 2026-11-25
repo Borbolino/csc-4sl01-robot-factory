@@ -12,6 +12,10 @@ public class Area extends Component {
 
 	private Machine machine;
 
+	public Area() {
+		super();
+	}
+
 	public Area(final Room room,
 			final RectangularShape shape,
 			final String name) {
@@ -20,6 +24,10 @@ public class Area extends Component {
 		room.addArea(this);
 
 		machine = null;
+	}
+
+	public Machine getMachine() {
+		return machine;
 	}
 
 	protected void setMachine(final Machine machine) {

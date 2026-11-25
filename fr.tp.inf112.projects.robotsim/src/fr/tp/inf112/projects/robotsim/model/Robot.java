@@ -5,6 +5,8 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.logging.Logger;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import fr.tp.inf112.projects.canvas.model.Style;
 import fr.tp.inf112.projects.canvas.model.impl.RGBColor;
 import fr.tp.inf112.projects.robotsim.model.motion.Motion;
@@ -24,25 +26,33 @@ public class Robot extends Component {
 	private static final Style BLOCKED_STYLE = new ComponentStyle(RGBColor.RED, RGBColor.BLACK, 3.0f,
 			new float[] { 4.0f });
 
-	private final Battery battery;
+	private Battery battery;
 
 	private int speed;
 
 	private List<Component> targetComponents;
 
+	@JsonIgnore
 	private transient Iterator<Component> targetComponentsIterator;
 
 	private Component currTargetComponent;
 
+	@JsonIgnore
 	private transient Iterator<Position> currentPathPositionsIter;
 
+	@JsonIgnore
 	private transient boolean blocked;
 
 	private volatile Position blockedTargetPosition;
 
+	@JsonIgnore
 	private transient SynchronizedPosition lockedPosition;
 
 	private FactoryPathFinder pathFinder;
+
+	public Robot() {
+		this(null, null, null, null, null);
+	}
 
 	public Robot(final Factory factory,
 			final FactoryPathFinder pathFinder,
@@ -68,7 +78,7 @@ public class Robot extends Component {
 		return super.toString() + " battery=" + battery + "]";
 	}
 
-	protected int getSpeed() {
+	public int getSpeed() {
 		return speed;
 	}
 
@@ -80,7 +90,19 @@ public class Robot extends Component {
 		return blockedTargetPosition;
 	}
 
-	private List<Component> getTargetComponents() {
+	public Battery getBattery() {
+		return battery;
+	}
+
+	public Component getCurrTargetComponent() {
+		return currTargetComponent;
+	}
+
+	public FactoryPathFinder getPathFinder() {
+		return pathFinder;
+	}
+
+	public List<Component> getTargetComponents() {
 		if (targetComponents == null) {
 			targetComponents = new ArrayList<>();
 		}
@@ -267,6 +289,7 @@ public class Robot extends Component {
 		return this.blockedTargetPosition == null ? currentPathPositionsIter.next() : this.blockedTargetPosition;
 	}
 
+	@JsonIgnore
 	public boolean isLivelyLocked() {
 		if (blockedTargetPosition == null) {
 			return false;

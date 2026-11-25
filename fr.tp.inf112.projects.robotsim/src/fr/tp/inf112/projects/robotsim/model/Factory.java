@@ -6,6 +6,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonSetter;
+
 import fr.tp.inf112.projects.canvas.controller.Observable;
 import fr.tp.inf112.projects.canvas.controller.Observer;
 import fr.tp.inf112.projects.canvas.model.Canvas;
@@ -20,15 +24,22 @@ public class Factory extends Component implements Canvas, Observable {
 
 	private static final ComponentStyle DEFAULT = new ComponentStyle(5.0f);
 
-	private final List<Component> components;
+	@JsonManagedReference("factory-components")
+	private List<Component> components;
 
+	@JsonIgnore
 	private transient List<Observer> observers;
 
 	private transient volatile boolean simulationStarted;
 
+	@JsonIgnore
 	private transient Map<String, SynchronizedPosition> synchronizedPositions;
 
 	private int pathResolution;
+
+	public Factory() {
+		this(0, 0, null, 5);
+	}
 
 	public Factory(final int width,
 			final int height,
@@ -90,6 +101,7 @@ public class Factory extends Component implements Canvas, Observable {
 		return components;
 	}
 
+	@JsonIgnore
 	@SuppressWarnings({ "unchecked", "rawtypes" })
 	@Override
 	public Collection<Figure> getFigures() {
@@ -109,8 +121,15 @@ public class Factory extends Component implements Canvas, Observable {
 		return super.toString() + " components=" + components + "]";
 	}
 
+	@JsonIgnore(false)
+	@Override
 	public boolean isSimulationStarted() {
 		return simulationStarted;
+	}
+
+	@JsonSetter("simulationStarted")
+	private void setSimulationStarted(final boolean simulationStarted) {
+		this.simulationStarted = simulationStarted;
 	}
 
 	public void startSimulation() {
