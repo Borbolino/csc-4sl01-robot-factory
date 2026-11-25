@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -15,18 +14,14 @@ import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
-import com.fasterxml.jackson.databind.jsontype.PolymorphicTypeValidator;
 
 import fr.tp.inf112.projects.canvas.model.impl.BasicPoint;
-import fr.tp.inf112.projects.graph.impl.BasicVertex;
 import fr.tp.inf112.projects.robotsim.model.path.AbstractFactoryPathFinder;
 import fr.tp.inf112.projects.robotsim.model.path.CustomDijkstraFactoryPathFinder;
 import fr.tp.inf112.projects.robotsim.model.path.FactoryPathFinder;
 import fr.tp.inf112.projects.robotsim.model.path.JGraphTDijkstraFactoryPathFinder;
 import fr.tp.inf112.projects.robotsim.model.shapes.BasicPolygonShape;
 import fr.tp.inf112.projects.robotsim.model.shapes.CircularShape;
-import fr.tp.inf112.projects.robotsim.model.shapes.PositionedShape;
 import fr.tp.inf112.projects.robotsim.model.shapes.RectangularShape;
 
 /**
@@ -39,18 +34,7 @@ public class TestRobotSimSerializationJSON {
 	private final ObjectMapper objectMapper;
 
 	public TestRobotSimSerializationJSON() {
-		objectMapper = new ObjectMapper();
-
-		final PolymorphicTypeValidator typeValidator = BasicPolymorphicTypeValidator.builder()
-				.allowIfSubType(PositionedShape.class.getPackageName())
-				.allowIfSubType(Component.class.getPackageName())
-				.allowIfSubType(BasicVertex.class.getPackageName())
-				// Points of the conveyor polygon shape
-				.allowIfSubType(BasicPoint.class.getPackageName())
-				.allowIfSubType(ArrayList.class.getName())
-				.allowIfSubType(LinkedHashSet.class.getName())
-				.build();
-		objectMapper.activateDefaultTyping(typeValidator, ObjectMapper.DefaultTyping.NON_FINAL);
+		objectMapper = FactoryJsonMapper.create();
 	}
 
 	/**

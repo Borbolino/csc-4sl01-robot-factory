@@ -31,7 +31,7 @@ public class SimulationController {
 
 	private final CanvasPersistenceManager persistenceManager;
 
-	/** Factory models currently being simulated, by ID. */
+	/** Factory models simulated by this service, running or stopped, by ID. */
 	private final Map<String, Factory> simulatedFactories = new ConcurrentHashMap<>();
 
 	public SimulationController(final CanvasPersistenceManager persistenceManager) {
@@ -39,34 +39,42 @@ public class SimulationController {
 	}
 
 	/**
-	 * Reads the factory model from the persistence server and starts simulating it.
+	 * Starts simulating the factory model. The first time, the model is read from the persistence server; a model
+	 * that was stopped resumes from where it stopped, like in the local simulator.
 	 *
 	 * @return {@code true} if the model is being simulated, {@code false} if it could not be read.
 	 */
 	@GetMapping("/start/{factoryId}")
 	public boolean startSimulation(@PathVariable final String factoryId) {
-		if (simulatedFactories.containsKey(factoryId)) {
-			LOGGER.info("Factory model '{}' is already being simulated.", factoryId);
+		Factory factory = simulatedFactories.get(factoryId);
 
-			return true;
+		if (factory == null) {
+			final Factory readFactory;
+
+			try {
+				readFactory = (Factory) persistenceManager.read(factoryId);
+			} catch (final IOException | ClassCastException ex) {
+				LOGGER.error("Could not read factory model '{}' from the persistence server.", factoryId, ex);
+
+				return false;
+			}
+
+			// Another request may have read the same model in the meantime
+			final Factory otherFactory = simulatedFactories.putIfAbsent(factoryId, readFactory);
+			factory = otherFactory == null ? readFactory : otherFactory;
 		}
 
-		final Factory factory;
+		// Two requests must not start the robot threads twice
+		synchronized (factory) {
+			if (factory.isSimulationStarted()) {
+				LOGGER.info("Factory model '{}' is already being simulated.", factoryId);
 
-		try {
-			factory = (Factory) persistenceManager.read(factoryId);
-		} catch (final IOException | ClassCastException ex) {
-			LOGGER.error("Could not read factory model '{}' from the persistence server.", factoryId, ex);
+				return true;
+			}
 
-			return false;
+			factory.startSimulation();
 		}
 
-		// Another request may have started the same model while it was being read
-		if (simulatedFactories.putIfAbsent(factoryId, factory) != null) {
-			return true;
-		}
-
-		factory.startSimulation();
 		LOGGER.info("Started the simulation of factory model '{}'.", factoryId);
 
 		return true;
@@ -90,21 +98,25 @@ public class SimulationController {
 	}
 
 	/**
-	 * Stops the simulation of the factory model and forgets it.
+	 * Stops the simulation of the factory model. The model is kept so that clients can read its final state (with
+	 * {@code simulationStarted} false) and so that it can be started again.
 	 *
-	 * @return {@code true} if the model was being simulated, {@code false} otherwise.
+	 * @return {@code true} if the model was simulated by this service, {@code false} otherwise.
 	 */
 	@GetMapping("/stop/{factoryId}")
 	public boolean stopSimulation(@PathVariable final String factoryId) {
-		final Factory factory = simulatedFactories.remove(factoryId);
+		final Factory factory = simulatedFactories.get(factoryId);
 
 		if (factory == null) {
-			LOGGER.warn("Cannot stop factory model '{}': it is not being simulated.", factoryId);
+			LOGGER.warn("Cannot stop factory model '{}': it is not simulated by this service.", factoryId);
 
 			return false;
 		}
 
-		factory.stopSimulation();
+		synchronized (factory) {
+			factory.stopSimulation();
+		}
+
 		LOGGER.info("Stopped the simulation of factory model '{}'.", factoryId);
 
 		return true;
