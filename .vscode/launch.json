@@ -1,0 +1,39 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "SimulatorApplication",
+      "request": "launch",
+      "mainClass": "fr.tp.inf112.projects.robotsim.app.SimulatorApplication",
+      "projectName": "fr.tp.inf112.projects.robotsim",
+      "cwd": "${workspaceFolder}/fr.tp.inf112.projects.robotsim",
+      "vmArgs": "-Djava.util.logging.config.file=config/logging.properties"
+    },
+    {
+      "type": "java",
+      "name": "PersistenceServer",
+      "request": "launch",
+      "mainClass": "fr.tp.inf112.projects.robotsim.persistence.PersistenceServer",
+      "projectName": "fr.tp.inf112.projects.robotsim",
+      "cwd": "${workspaceFolder}/fr.tp.inf112.projects.robotsim",
+      "vmArgs": "-Djava.util.logging.config.file=config/logging.properties"
+    },
+    {
+      "type": "java",
+      "name": "HelloServer",
+      "request": "launch",
+      "mainClass": "fr.tp.inf112.projects.robotsim.hello.HelloServer",
+      "projectName": "fr.tp.inf112.projects.robotsim",
+      "cwd": "${workspaceFolder}/fr.tp.inf112.projects.robotsim"
+    },
+    {
+      "type": "java",
+      "name": "HelloClient",
+      "request": "launch",
+      "mainClass": "fr.tp.inf112.projects.robotsim.hello.HelloClient",
+      "projectName": "fr.tp.inf112.projects.robotsim",
+      "cwd": "${workspaceFolder}/fr.tp.inf112.projects.robotsim"
+    }
+  ]
+}

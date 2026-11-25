@@ -1,0 +1,13 @@
+!SESSION 2026-09-17 16:00:27.157 -----------------------------------------------
+eclipse.buildId=4.41.0.20260903-0719
+java.version=25.0.4.1
+java.vendor=Eclipse Adoptium
+BootLoader constants: OS=macosx, ARCH=aarch64, WS=cocoa, NL=en_BR
+Framework arguments:  -product org.eclipse.epp.package.java.product -keyring /Users/kim/.eclipse_keyring
+Command-line arguments:  -os macosx -ws cocoa -arch aarch64 -product org.eclipse.epp.package.java.product -keyring /Users/kim/.eclipse_keyring -data /Users/kim/code/estudos/telecom_subjects/advanced_java/ex_26-09-17/fr.tp.inf112.projects.robotsim
+
+!ENTRY ch.qos.logback.classic 1 0 2026-09-17 16:00:29.855
+!MESSAGE Activated before the state location was initialized. Retry after the state location is initialized.
+
+!ENTRY ch.qos.logback.classic 1 0 2026-09-17 16:00:30.559
+!MESSAGE Logback config file: /Users/kim/code/estudos/telecom_subjects/advanced_java/ex_26-09-17/fr.tp.inf112.projects.robotsim/.metadata/.plugins/org.eclipse.m2e.logback/logback.2.7.201.20260831-2044.xml
