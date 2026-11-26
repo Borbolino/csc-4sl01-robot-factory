@@ -46,6 +46,20 @@ To follow the events of a model:
 bin/kafka-console-consumer.sh --topic simulation-test.factory --bootstrap-server localhost:9092
 ```
 
+## Running the event-driven simulator
+
+Start, in this order:
+
+1. ZooKeeper and the Kafka broker (see above)
+2. `PersistenceServer` (launch configuration in `fr.tp.inf112.projects.robotsim/config/` or `.vscode/launch.json`)
+3. The simulation microservice: `./mvnw spring-boot:run` in `fr.tp.slr201.projects.robotsim.service.simulation`
+   (or the "SimulationApplication (microservice)" VS Code launch)
+4. `SimulatorApplication` (distributed by default)
+
+In the simulator window, save the model first (File › Save): the microservice reads it from the persistence
+server by its name. Then Animation › Start: the robots move as the simulation events arrive, and Animation › Stop
+ends the simulation. While it runs, the events can be followed with the console consumer of the previous section.
+
 ## If Kafka no longer starts
 
 Stop Kafka and ZooKeeper and delete their data directories (`log.dirs` and `dataDir` in the configuration files):
