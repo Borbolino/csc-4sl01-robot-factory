@@ -7,6 +7,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.kafka.KafkaException;
+import org.springframework.kafka.core.KafkaAdmin;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,11 +34,19 @@ public class SimulationController {
 
 	private final CanvasPersistenceManager persistenceManager;
 
+	private final KafkaTemplate<String, Factory> simulationEventTemplate;
+
+	private final KafkaAdmin kafkaAdmin;
+
 	/** Factory models simulated by this service, running or stopped, by ID. */
 	private final Map<String, Factory> simulatedFactories = new ConcurrentHashMap<>();
 
-	public SimulationController(final CanvasPersistenceManager persistenceManager) {
+	public SimulationController(final CanvasPersistenceManager persistenceManager,
+			final KafkaTemplate<String, Factory> simulationEventTemplate,
+			final KafkaAdmin kafkaAdmin) {
 		this.persistenceManager = persistenceManager;
+		this.simulationEventTemplate = simulationEventTemplate;
+		this.kafkaAdmin = kafkaAdmin;
 	}
 
 	/**
@@ -55,6 +66,16 @@ public class SimulationController {
 				readFactory = (Factory) persistenceManager.read(factoryId);
 			} catch (final IOException | ClassCastException ex) {
 				LOGGER.error("Could not read factory model '{}' from the persistence server.", factoryId, ex);
+
+				return false;
+			}
+
+			// The changes of the simulated model are published to Kafka instead of notifying observers
+			try {
+				readFactory.setNotifier(
+						new KafkaFactoryModelChangeNotifier(readFactory, simulationEventTemplate, kafkaAdmin));
+			} catch (final KafkaException ex) {
+				LOGGER.error("Could not create the Kafka topic of factory model '{}'.", factoryId, ex);
 
 				return false;
 			}
