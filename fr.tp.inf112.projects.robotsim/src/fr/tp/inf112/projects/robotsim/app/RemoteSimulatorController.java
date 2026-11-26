@@ -23,15 +23,14 @@ import fr.tp.inf112.projects.robotsim.model.notifier.LocalFactoryModelChangedNot
  * Controller that runs the simulation in the simulation microservice instead of locally. The microservice reads
  * the factory model from the persistence server by its ID, so the model must have been saved there first.
  *
- * Since the simulated model is on the server, its observers are not notified of its changes: the controller
- * periodically reads the model from the microservice and shows it in the viewer. The viewer therefore observes
- * the controller rather than the model, which is replaced at each update.
+ * Since the simulated model is on the server, its observers are not notified of its changes: the microservice
+ * publishes each change to a Kafka topic, and the controller consumes these simulation events to show the model
+ * in the viewer. The viewer therefore observes the controller rather than the model, which is replaced at each
+ * event.
  */
 public class RemoteSimulatorController extends SimulatorController {
 
 	private static final Logger LOGGER = Logger.getLogger(RemoteSimulatorController.class.getName());
-
-	private static final long UPDATE_PERIOD_MILLIS = 100;
 
 	private final String serviceHost;
 
@@ -98,9 +97,10 @@ public class RemoteSimulatorController extends SimulatorController {
 		LOGGER.info("Started the remote simulation of factory model '" + factoryId + "'.");
 
 		// Not in the calling (user interface) thread, which must stay free to refresh the viewer
-		final Thread updater = new Thread(() -> updateViewer(factoryId), "Remote simulation viewer updater");
-		updater.setDaemon(true);
-		updater.start();
+		final Thread eventConsumer = new Thread(() -> new FactorySimulationEventConsumer(this).consumeMessages(),
+				"Simulation event consumer");
+		eventConsumer.setDaemon(true);
+		eventConsumer.start();
 	}
 
 	/**
@@ -118,28 +118,6 @@ public class RemoteSimulatorController extends SimulatorController {
 		} catch (final InterruptedException ex) {
 			Thread.currentThread().interrupt();
 		}
-	}
-
-	/**
-	 * Shows the model being simulated until the microservice reports that its simulation is stopped.
-	 */
-	private void updateViewer(final String factoryId) {
-		try {
-			do {
-				setCanvas(getFactory(factoryId));
-
-				Thread.sleep(UPDATE_PERIOD_MILLIS);
-			} while (isAnimationRunning());
-		} catch (final IOException | URISyntaxException ex) {
-			LOGGER.log(Level.SEVERE, "Could not read the simulated factory model '" + factoryId + "'.", ex);
-		} catch (final InterruptedException ex) {
-			Thread.currentThread().interrupt();
-		}
-	}
-
-	private Factory getFactory(final String factoryId)
-			throws IOException, URISyntaxException, InterruptedException {
-		return objectMapper.readValue(callService("/simulation/" + factoryId), Factory.class);
 	}
 
 	/**
