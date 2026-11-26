@@ -9,6 +9,7 @@ import java.net.http.HttpResponse;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import fr.tp.inf112.projects.canvas.controller.Observer;
@@ -158,6 +159,19 @@ public class RemoteSimulatorController extends SimulatorController {
 		}
 
 		return response.body();
+	}
+
+	/**
+	 * Shows the factory model of a simulation event.
+	 *
+	 * @param factoryJson the factory model as JSON text.
+	 */
+	public void setCanvas(final String factoryJson) {
+		try {
+			setCanvas(objectMapper.readValue(factoryJson, Factory.class));
+		} catch (final JsonProcessingException ex) {
+			LOGGER.log(Level.SEVERE, "Could not read the factory model of a simulation event.", ex);
+		}
 	}
 
 	/**
