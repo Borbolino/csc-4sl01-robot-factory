@@ -12,12 +12,39 @@
     },
     {
       "type": "java",
+      "name": "SimulatorApplication (local)",
+      "request": "launch",
+      "mainClass": "fr.tp.inf112.projects.robotsim.app.SimulatorApplication",
+      "projectName": "fr.tp.inf112.projects.robotsim",
+      "cwd": "${workspaceFolder}/fr.tp.inf112.projects.robotsim",
+      "vmArgs": "-Djava.util.logging.config.file=config/logging.properties",
+      "args": "local"
+    },
+    {
+      "type": "java",
+      "name": "RoundTripSimulatorApplication",
+      "request": "launch",
+      "mainClass": "fr.tp.inf112.projects.robotsim.app.RoundTripSimulatorApplication",
+      "projectName": "fr.tp.inf112.projects.robotsim",
+      "cwd": "${workspaceFolder}/fr.tp.inf112.projects.robotsim",
+      "vmArgs": "-Djava.util.logging.config.file=config/logging.properties"
+    },
+    {
+      "type": "java",
       "name": "PersistenceServer",
       "request": "launch",
       "mainClass": "fr.tp.inf112.projects.robotsim.persistence.PersistenceServer",
       "projectName": "fr.tp.inf112.projects.robotsim",
       "cwd": "${workspaceFolder}/fr.tp.inf112.projects.robotsim",
       "vmArgs": "-Djava.util.logging.config.file=config/logging.properties"
+    },
+    {
+      "type": "java",
+      "name": "SimulationApplication (microservice)",
+      "request": "launch",
+      "mainClass": "fr.tp.slr201.projects.robotsim.service.simulation.SimulationApplication",
+      "projectName": "simulation",
+      "cwd": "${workspaceFolder}/fr.tp.slr201.projects.robotsim.service.simulation"
     },
     {
       "type": "java",

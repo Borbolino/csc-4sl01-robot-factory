@@ -95,6 +95,15 @@ public class TestRobotSimSerializationJSON {
 		return factory;
 	}
 
+	/**
+	 * @return the factory model of {@link #createFactory()} after it has been converted into JSON text and back,
+	 *         to check that the simulator still works with it (see {@code RoundTripSimulatorApplication}).
+	 */
+	public static Factory createRoundTripFactory()
+			throws JsonProcessingException {
+		return new TestRobotSimSerializationJSON().roundTrip(createFactory());
+	}
+
 	private Factory roundTrip(final Factory factory)
 			throws JsonProcessingException {
 		final String factoryAsJsonString = objectMapper.writeValueAsString(factory);
