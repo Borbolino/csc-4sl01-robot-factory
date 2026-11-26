@@ -15,6 +15,8 @@ import fr.tp.inf112.projects.canvas.controller.Observer;
 import fr.tp.inf112.projects.canvas.model.Canvas;
 import fr.tp.inf112.projects.canvas.model.Figure;
 import fr.tp.inf112.projects.canvas.model.Style;
+import fr.tp.inf112.projects.robotsim.model.notifier.FactoryModelChangedNotifier;
+import fr.tp.inf112.projects.robotsim.model.notifier.LocalFactoryModelChangedNotifier;
 import fr.tp.inf112.projects.robotsim.model.shapes.PositionedShape;
 import fr.tp.inf112.projects.robotsim.model.shapes.RectangularShape;
 
@@ -28,7 +30,7 @@ public class Factory extends Component implements Canvas, Observable {
 	private List<Component> components;
 
 	@JsonIgnore
-	private transient List<Observer> observers;
+	private transient FactoryModelChangedNotifier notifier;
 
 	private transient volatile boolean simulationStarted;
 
@@ -49,33 +51,38 @@ public class Factory extends Component implements Canvas, Observable {
 
 		this.pathResolution = pathResolution;
 		components = new ArrayList<>();
-		observers = null;
+		notifier = new LocalFactoryModelChangedNotifier();
 		simulationStarted = false;
 	}
 
-	public List<Observer> getObservers() {
-		if (observers == null) {
-			observers = new ArrayList<>();
+	/**
+	 * The notifier is not persisted, so a model read back uses a local notifier until another one is set.
+	 */
+	public FactoryModelChangedNotifier getNotifier() {
+		if (notifier == null) {
+			notifier = new LocalFactoryModelChangedNotifier();
 		}
 
-		return observers;
+		return notifier;
+	}
+
+	public void setNotifier(final FactoryModelChangedNotifier notifier) {
+		this.notifier = notifier;
 	}
 
 	@Override
 	public boolean addObserver(Observer observer) {
-		return getObservers().add(observer);
+		return getNotifier().addObserver(observer);
 	}
 
 	@Override
 	public boolean removeObserver(Observer observer) {
-		return getObservers().remove(observer);
+		return getNotifier().removeObserver(observer);
 	}
 
 	@Override
 	public void notifyObservers() {
-		for (final Observer observer : getObservers()) {
-			observer.modelChanged();
-		}
+		getNotifier().notifyObservers();
 	}
 
 	public boolean addComponent(final Component component) {

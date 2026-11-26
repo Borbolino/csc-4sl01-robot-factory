@@ -6,7 +6,6 @@ import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -17,13 +16,15 @@ import fr.tp.inf112.projects.canvas.model.Canvas;
 import fr.tp.inf112.projects.canvas.model.CanvasPersistenceManager;
 import fr.tp.inf112.projects.robotsim.model.Factory;
 import fr.tp.inf112.projects.robotsim.model.FactoryJsonMapper;
+import fr.tp.inf112.projects.robotsim.model.notifier.LocalFactoryModelChangedNotifier;
 
 /**
  * Controller that runs the simulation in the simulation microservice instead of locally. The microservice reads
  * the factory model from the persistence server by its ID, so the model must have been saved there first.
  *
  * Since the simulated model is on the server, its observers are not notified of its changes: the controller
- * periodically reads the model from the microservice and shows it in the viewer.
+ * periodically reads the model from the microservice and shows it in the viewer. The viewer therefore observes
+ * the controller rather than the model, which is replaced at each update.
  */
 public class RemoteSimulatorController extends SimulatorController {
 
@@ -39,6 +40,8 @@ public class RemoteSimulatorController extends SimulatorController {
 
 	private final ObjectMapper objectMapper;
 
+	private final LocalFactoryModelChangedNotifier viewerNotifier;
+
 	public RemoteSimulatorController(final Factory factoryModel,
 			final CanvasPersistenceManager persistenceManager,
 			final String serviceHost,
@@ -49,6 +52,17 @@ public class RemoteSimulatorController extends SimulatorController {
 		this.servicePort = servicePort;
 		httpClient = HttpClient.newHttpClient();
 		objectMapper = FactoryJsonMapper.create();
+		viewerNotifier = new LocalFactoryModelChangedNotifier();
+	}
+
+	@Override
+	public boolean addObserver(final Observer observer) {
+		return viewerNotifier.addObserver(observer);
+	}
+
+	@Override
+	public boolean removeObserver(final Observer observer) {
+		return viewerNotifier.removeObserver(observer);
 	}
 
 	/**
@@ -147,20 +161,12 @@ public class RemoteSimulatorController extends SimulatorController {
 	}
 
 	/**
-	 * Moves the observers (the viewer) of the current model to the new one and tells them that the model has
-	 * changed so that they refresh their display.
+	 * Tells the viewer that the model has changed so that it refreshes its display.
 	 */
 	@Override
 	public void setCanvas(final Canvas canvasModel) {
-		final Factory currentModel = (Factory) getCanvas();
-		final List<Observer> observers = currentModel == null ? List.of() : List.copyOf(currentModel.getObservers());
-
 		super.setCanvas(canvasModel);
 
-		for (final Observer observer : observers) {
-			((Factory) getCanvas()).addObserver(observer);
-		}
-
-		((Factory) getCanvas()).notifyObservers();
+		viewerNotifier.notifyObservers();
 	}
 }
