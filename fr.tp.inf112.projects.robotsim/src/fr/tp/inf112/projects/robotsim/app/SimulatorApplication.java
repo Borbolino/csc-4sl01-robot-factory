@@ -6,6 +6,7 @@ import java.util.logging.Logger;
 
 import javax.swing.SwingUtilities;
 
+import fr.tp.inf112.projects.canvas.controller.CanvasViewerController;
 import fr.tp.inf112.projects.canvas.model.impl.BasicPoint;
 import fr.tp.inf112.projects.canvas.view.CanvasViewer;
 import fr.tp.inf112.projects.canvas.view.FileCanvasChooser;
@@ -15,6 +16,7 @@ import fr.tp.inf112.projects.robotsim.model.ChargingStation;
 import fr.tp.inf112.projects.robotsim.model.Conveyor;
 import fr.tp.inf112.projects.robotsim.model.Door;
 import fr.tp.inf112.projects.robotsim.model.Factory;
+import fr.tp.inf112.projects.robotsim.model.FactoryPersistenceManager;
 import fr.tp.inf112.projects.robotsim.model.Machine;
 import fr.tp.inf112.projects.robotsim.model.Robot;
 import fr.tp.inf112.projects.robotsim.model.Room;
@@ -33,11 +35,26 @@ public class SimulatorApplication {
 
 	private static final Logger LOGGER = Logger.getLogger(SimulatorApplication.class.getName());
 
+	/**
+	 * Program argument to run the original monolithic simulator: models saved on the local file system and
+	 * simulated in this program. Without it, models are saved on the persistence server and simulated by the
+	 * simulation microservice, which must both be running.
+	 */
+	public static final String LOCAL_ARGUMENT = "local";
+
+	private static final String SIMULATION_SERVICE_HOST = "localhost";
+
+	private static final int SIMULATION_SERVICE_PORT = 8080;
+
 	public static void main(String[] args) {
 		LOGGER.info("Starting the robot simulator...");
 
 		LOGGER.config("With parameters " + Arrays.toString(args) + ".");
 
+		openViewer(createFactory(), Arrays.asList(args).contains(LOCAL_ARGUMENT));
+	}
+
+	public static Factory createFactory() {
 		final Factory factory = new Factory(200, 200, "Simple Test Puck Factory", 5);
 		final Room room1 = new Room(factory, new RectangularShape(20, 20, 75, 75), "Production Room 1");
 		new Door(room1, Room.WALL.BOTTOM, 10, 20, true, "Entrance");
@@ -87,19 +104,39 @@ public class SimulatorApplication {
 		robot2.addTargetComponent(conveyor1);
 		robot2.addTargetComponent(chargingStation);
 
-		SwingUtilities.invokeLater(new Runnable() {
+		return factory;
+	}
 
-			@Override
-			public void run() {
+	/**
+	 * Opens the simulator window showing the factory model.
+	 *
+	 * @param local {@code true} for the monolithic simulator, {@code false} for the distributed one.
+	 */
+	public static void openViewer(final Factory factory,
+			final boolean local) {
+		LOGGER.info(local ? "Running the simulation locally."
+				: "Running the simulation in the simulation microservice at " + SIMULATION_SERVICE_HOST + ":"
+						+ SIMULATION_SERVICE_PORT + ".");
+
+		SwingUtilities.invokeLater(() -> {
+			final FileCanvasChooser canvasChooser;
+			final CanvasViewerController controller;
+
+			if (local) {
+				canvasChooser = new FileCanvasChooser("factory", "Puck Factory");
+				controller = new SimulatorController(factory, new FactoryPersistenceManager(canvasChooser));
+			} else {
 				final RemotePersistenceClient persistenceClient = new RemotePersistenceClient("localhost",
 						PersistenceServer.PORT);
-				final FileCanvasChooser canvasChooser = new RemoteFileCanvasChooser("factory", "Puck Factory",
-						persistenceClient);
-				final Component factoryViewer = new CanvasViewer(new SimulatorController(factory,
-						new RemoteFactoryPersistenceManager(canvasChooser, persistenceClient)));
-				canvasChooser.setViewer(factoryViewer);
-				// new CanvasViewer(factory);
+				canvasChooser = new RemoteFileCanvasChooser("factory", "Puck Factory", persistenceClient);
+				controller = new RemoteSimulatorController(factory,
+						new RemoteFactoryPersistenceManager(canvasChooser, persistenceClient),
+						SIMULATION_SERVICE_HOST,
+						SIMULATION_SERVICE_PORT);
 			}
+
+			final Component factoryViewer = new CanvasViewer(controller);
+			canvasChooser.setViewer(factoryViewer);
 		});
 	}
 }

@@ -6,13 +6,25 @@ public class Battery implements Serializable {
 
 	private static final long serialVersionUID = 5744149485828674046L;
 
-	private final float capacity;
+	private float capacity;
 
 	private float level;
+
+	public Battery() {
+		this(0);
+	}
 
 	public Battery(final float capacity) {
 		this.capacity = capacity;
 		level = capacity;
+	}
+
+	public float getCapacity() {
+		return capacity;
+	}
+
+	public float getLevel() {
+		return level;
 	}
 
 	public float consume(float energy) {

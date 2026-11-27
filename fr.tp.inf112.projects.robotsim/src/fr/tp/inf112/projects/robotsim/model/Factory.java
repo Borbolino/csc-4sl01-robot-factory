@@ -6,11 +6,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonSetter;
+
 import fr.tp.inf112.projects.canvas.controller.Observable;
 import fr.tp.inf112.projects.canvas.controller.Observer;
 import fr.tp.inf112.projects.canvas.model.Canvas;
 import fr.tp.inf112.projects.canvas.model.Figure;
 import fr.tp.inf112.projects.canvas.model.Style;
+import fr.tp.inf112.projects.robotsim.model.notifier.FactoryModelChangedNotifier;
+import fr.tp.inf112.projects.robotsim.model.notifier.LocalFactoryModelChangedNotifier;
 import fr.tp.inf112.projects.robotsim.model.shapes.PositionedShape;
 import fr.tp.inf112.projects.robotsim.model.shapes.RectangularShape;
 
@@ -20,15 +26,22 @@ public class Factory extends Component implements Canvas, Observable {
 
 	private static final ComponentStyle DEFAULT = new ComponentStyle(5.0f);
 
-	private final List<Component> components;
+	@JsonManagedReference("factory-components")
+	private List<Component> components;
 
-	private transient List<Observer> observers;
+	@JsonIgnore
+	private transient FactoryModelChangedNotifier notifier;
 
 	private transient volatile boolean simulationStarted;
 
+	@JsonIgnore
 	private transient Map<String, SynchronizedPosition> synchronizedPositions;
 
 	private int pathResolution;
+
+	public Factory() {
+		this(0, 0, null, 5);
+	}
 
 	public Factory(final int width,
 			final int height,
@@ -38,32 +51,38 @@ public class Factory extends Component implements Canvas, Observable {
 
 		this.pathResolution = pathResolution;
 		components = new ArrayList<>();
-		observers = null;
+		notifier = new LocalFactoryModelChangedNotifier();
 		simulationStarted = false;
 	}
 
-	protected List<Observer> getObservers() {
-		if (observers == null) {
-			observers = new ArrayList<>();
+	/**
+	 * The notifier is not persisted, so a model read back uses a local notifier until another one is set.
+	 */
+	public FactoryModelChangedNotifier getNotifier() {
+		if (notifier == null) {
+			notifier = new LocalFactoryModelChangedNotifier();
 		}
 
-		return observers;
+		return notifier;
+	}
+
+	public void setNotifier(final FactoryModelChangedNotifier notifier) {
+		this.notifier = notifier;
 	}
 
 	@Override
 	public boolean addObserver(Observer observer) {
-		return getObservers().add(observer);
+		return getNotifier().addObserver(observer);
 	}
 
 	@Override
 	public boolean removeObserver(Observer observer) {
-		return getObservers().remove(observer);
+		return getNotifier().removeObserver(observer);
 	}
 
-	protected void notifyObservers() {
-		for (final Observer observer : getObservers()) {
-			observer.modelChanged();
-		}
+	@Override
+	public void notifyObservers() {
+		getNotifier().notifyObservers();
 	}
 
 	public boolean addComponent(final Component component) {
@@ -90,6 +109,7 @@ public class Factory extends Component implements Canvas, Observable {
 		return components;
 	}
 
+	@JsonIgnore
 	@SuppressWarnings({ "unchecked", "rawtypes" })
 	@Override
 	public Collection<Figure> getFigures() {
@@ -109,8 +129,15 @@ public class Factory extends Component implements Canvas, Observable {
 		return super.toString() + " components=" + components + "]";
 	}
 
+	@JsonIgnore(false)
+	@Override
 	public boolean isSimulationStarted() {
 		return simulationStarted;
+	}
+
+	@JsonSetter("simulationStarted")
+	private void setSimulationStarted(final boolean simulationStarted) {
+		this.simulationStarted = simulationStarted;
 	}
 
 	public void startSimulation() {

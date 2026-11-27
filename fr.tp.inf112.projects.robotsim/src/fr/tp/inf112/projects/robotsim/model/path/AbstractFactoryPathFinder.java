@@ -6,6 +6,8 @@ import java.util.Iterator;
 import java.util.Set;
 import java.util.logging.Logger;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import fr.tp.inf112.projects.robotsim.model.Factory;
 import fr.tp.inf112.projects.robotsim.model.Position;
 import fr.tp.inf112.projects.robotsim.model.shapes.PositionedShape;
@@ -20,10 +22,11 @@ public abstract class AbstractFactoryPathFinder<Graph, Vertex> implements Factor
 
 	private static final Logger LOGGER = Logger.getLogger(AbstractFactoryPathFinder.class.getName());
 
-	private final Factory factoryModel;
+	private Factory factoryModel;
 
-	private final int resolution;
+	private int resolution;
 
+	@JsonIgnore
 	private transient Graph graph;
 
 	public AbstractFactoryPathFinder(final Factory factoryModel,
