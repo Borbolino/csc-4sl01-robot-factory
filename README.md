@@ -1,5 +1,7 @@
 # Robotic Factory Simulator
 
+Final project for the CSC_4SL01_TP (Programmation Avancée et Gestion de Projet en Java) course at Télécom Paris
+
 ## Authors:
 
 - KAKEYA Kim (@kakeyak)
