@@ -1,6 +1,11 @@
 # Robotic Factory Simulator
 
-## Setup (once)
+## Authors:
+
+- KAKEYA Kim (@kakeyak)
+- AGOSTINI João (@borbolino)
+
+## Setup
 
 Import two projects into Eclipse:
 
