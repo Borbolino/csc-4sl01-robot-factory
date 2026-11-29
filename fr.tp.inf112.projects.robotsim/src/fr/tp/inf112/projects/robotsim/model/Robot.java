@@ -40,8 +40,7 @@ public class Robot extends Component {
 	@JsonIgnore
 	private transient Iterator<Position> currentPathPositionsIter;
 
-	@JsonIgnore
-	private transient boolean blocked;
+	private volatile boolean blocked;
 
 	private volatile Position blockedTargetPosition;
 
@@ -88,6 +87,13 @@ public class Robot extends Component {
 
 	public Position getBlockedTargetPosition() {
 		return blockedTargetPosition;
+	}
+
+	/**
+	 * Serialized so that the remote viewer also shows the robot in red when it has no path to its target.
+	 */
+	public boolean isBlocked() {
+		return blocked;
 	}
 
 	public Battery getBattery() {
@@ -264,6 +270,8 @@ public class Robot extends Component {
 
 			return null;
 		}
+
+		blocked = false;
 
 		final Position targetPosition = getTargetPosition();
 

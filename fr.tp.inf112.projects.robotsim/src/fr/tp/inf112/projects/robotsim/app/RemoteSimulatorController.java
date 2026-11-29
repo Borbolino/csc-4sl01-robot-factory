@@ -1,5 +1,6 @@
 package fr.tp.inf112.projects.robotsim.app;
 
+import java.awt.GraphicsEnvironment;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -8,6 +9,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -73,7 +77,7 @@ public class RemoteSimulatorController extends SimulatorController {
 		final String factoryId = getCanvas().getId();
 
 		if (factoryId == null) {
-			LOGGER.warning("The factory model must be saved on the persistence server before it can be simulated.");
+			showError("Save the factory model on the server (File > Save Canvas) before starting the simulation.");
 
 			return;
 		}
@@ -160,5 +164,17 @@ public class RemoteSimulatorController extends SimulatorController {
 		super.setCanvas(canvasModel);
 
 		viewerNotifier.notifyObservers();
+	}
+
+	/**
+	 * Logs the problem and tells the user, since the viewer does not show errors of the controller.
+	 */
+	private static void showError(final String message) {
+		LOGGER.warning(message);
+
+		if (!GraphicsEnvironment.isHeadless()) {
+			SwingUtilities.invokeLater(
+					() -> JOptionPane.showMessageDialog(null, message, "Simulation", JOptionPane.ERROR_MESSAGE));
+		}
 	}
 }
